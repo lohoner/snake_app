@@ -8,7 +8,7 @@ class GameActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        snakeView = SnakeView(this, Settings.walls(this), Settings.speed(this))
+        snakeView = SnakeView(this).apply { onExit = { finish() } }
         setContentView(snakeView)
     }
 

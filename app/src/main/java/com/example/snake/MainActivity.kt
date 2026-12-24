@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 
@@ -37,11 +38,28 @@ class MainActivity : Activity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, GameActivity::class.java)) }
         })
 
-        root.addView(CheckBox(this).apply {
-            text = "Walls (off = wrap around)"
-            setTextColor(Color.WHITE)
-            isChecked = Settings.walls(this@MainActivity)
-            setOnCheckedChangeListener { _, v -> Settings.setWalls(this@MainActivity, v) }
+        fun check(text: String, get: () -> Boolean, set: (Boolean) -> Unit) {
+            root.addView(CheckBox(this).apply {
+                this.text = text
+                setTextColor(Color.WHITE)
+                isChecked = get()
+                setOnCheckedChangeListener { _, v -> set(v) }
+            })
+        }
+        val c = this
+        check("Walls (off = wrap around)", { Settings.walls(c) }, { Settings.setWalls(c, it) })
+        check("Obstacles", { Settings.obstacles(c) }, { Settings.setObstacles(c, it) })
+        check("Speed up as you eat", { Settings.ramp(c) }, { Settings.setRamp(c, it) })
+        check("Sound & vibration", { Settings.feedback(c) }, { Settings.setFeedback(c, it) })
+        check("On-screen D-pad", { Settings.dpad(c) }, { Settings.setDpad(c, it) })
+
+        root.addView(Button(this).apply {
+            fun refresh() { text = "Theme: ${Settings.themeNames[Settings.theme(c)]}" }
+            refresh()
+            setOnClickListener {
+                Settings.setTheme(c, (Settings.theme(c) + 1) % Settings.themeNames.size)
+                refresh()
+            }
         })
 
         val speedLabel = label("")
@@ -66,14 +84,18 @@ class MainActivity : Activity() {
             setOnClickListener { showScores() }
         })
 
-        setContentView(root)
+        setContentView(ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(Color.rgb(20, 24, 20))
+            addView(root)
+        })
     }
 
     private fun showScores() {
         val list = Settings.scores(this)
         val msg = if (list.isEmpty()) "No scores yet." else
             list.mapIndexed { i, s ->
-                "${i + 1}. ${s.points} pts  (speed ${s.speed}, ${if (s.walls) "walls" else "no walls"})"
+                "${i + 1}. ${s.points} pts  (speed ${s.speed}, ${if (s.walls) "walls" else "no walls"}${if (s.obstacles) ", obstacles" else ""})"
             }.joinToString("\n")
         AlertDialog.Builder(this)
             .setTitle("High scores")
