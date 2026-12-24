@@ -8,11 +8,13 @@ import android.view.MotionEvent
 import android.view.View
 import kotlin.math.abs
 
-class SnakeView(context: Context) : View(context) {
+class SnakeView(context: Context, private val walls: Boolean, speed: Int) : View(context) {
     private data class Cell(val x: Int, val y: Int)
 
     private val cols = 20
-    private val tickMs = 130L
+    private val tickMs = 200L - (speed - 1) * 35L
+    private val speedLevel = speed
+    private var newBest = false
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val snake = ArrayDeque<Cell>()
     private var food = Cell(0, 0)
@@ -62,6 +64,7 @@ class SnakeView(context: Context) : View(context) {
         dx = 1; dy = 0; nextDx = 1; nextDy = 0
         score = 0
         gameOver = false
+        newBest = false
         if (rows > 0) placeFood()
     }
 
@@ -86,11 +89,18 @@ class SnakeView(context: Context) : View(context) {
         if (gameOver || rows == 0) return
         dx = nextDx; dy = nextDy
         val head = snake.first()
-        val n = Cell(head.x + dx, head.y + dy)
+        var nx = head.x + dx
+        var ny = head.y + dy
+        if (!walls) {
+            nx = (nx + cols) % cols
+            ny = (ny + rows) % rows
+        }
+        val n = Cell(nx, ny)
         val eating = n == food
         val body = if (eating) snake else snake.dropLast(1)
         if (n.x !in 0 until cols || n.y !in 0 until rows || n in body) {
             gameOver = true
+            newBest = Settings.addScore(context, Settings.Score(score, walls, speedLevel))
             return
         }
         snake.addFirst(n)
@@ -147,6 +157,7 @@ class SnakeView(context: Context) : View(context) {
             paint.textSize = cell * 1.8f
             canvas.drawText("Game Over", width / 2f, height / 2f, paint)
             paint.textSize = cell * 0.9f
+            if (newBest) canvas.drawText("New high score!", width / 2f, height / 2f + cell * 3f, paint)
             canvas.drawText("Tap to restart", width / 2f, height / 2f + cell * 1.5f, paint)
         }
     }
