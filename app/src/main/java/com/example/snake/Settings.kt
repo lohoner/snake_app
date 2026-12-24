@@ -43,14 +43,21 @@ object Settings {
             else Score(p[0].toInt(), p[1] == "1", p[2].toInt(), p.getOrNull(3) == "1")
         }
 
-    // Returns true if the score made it into the top list.
+    fun scores(c: Context, walls: Boolean, obstacles: Boolean, speed: Int): List<Score> =
+        scores(c).filter { it.walls == walls && it.obstacles == obstacles && it.speed == speed }
+            .sortedByDescending { it.points }
+
+    // Keeps the top scores per walls/obstacles/speed combination.
+    // Returns true if the score made it into its list.
     fun addScore(c: Context, s: Score): Boolean {
         if (s.points <= 0) return false
-        val all = (scores(c) + s).sortedByDescending { it.points }.take(MAX_SCORES)
+        val mine = (scores(c, s.walls, s.obstacles, s.speed) + s).sortedByDescending { it.points }.take(MAX_SCORES)
+        val others = scores(c).filterNot { it.walls == s.walls && it.obstacles == s.obstacles && it.speed == s.speed }
+        val all = others + mine
         prefs(c).edit().putString("scores", all.joinToString(";") {
             "${it.points}|${if (it.walls) 1 else 0}|${it.speed}|${if (it.obstacles) 1 else 0}"
         }).apply()
-        return s in all
+        return s in mine
     }
 
     fun clearScores(c: Context) = prefs(c).edit().remove("scores").apply()

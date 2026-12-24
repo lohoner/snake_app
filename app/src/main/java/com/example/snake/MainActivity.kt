@@ -92,16 +92,19 @@ class MainActivity : Activity() {
     }
 
     private fun showScores() {
-        val list = Settings.scores(this)
-        val msg = if (list.isEmpty()) "No scores yet." else
-            list.mapIndexed { i, s ->
-                "${i + 1}. ${s.points} pts  (speed ${s.speed}, ${if (s.walls) "walls" else "no walls"}${if (s.obstacles) ", obstacles" else ""})"
-            }.joinToString("\n")
+        val walls = Settings.walls(this)
+        val obstacles = Settings.obstacles(this)
+        val speed = Settings.speed(this)
+        val list = Settings.scores(this, walls, obstacles, speed)
+        val msg = if (list.isEmpty()) "No scores yet for these settings." else
+            list.mapIndexed { i, s -> "${i + 1}. ${s.points} pts" }.joinToString("\n")
+        val title = "Speed $speed, ${if (walls) "walls" else "no walls"}" +
+            if (obstacles) ", obstacles" else ""
         AlertDialog.Builder(this)
-            .setTitle("High scores")
+            .setTitle(title)
             .setMessage(msg)
             .setPositiveButton("Close", null)
-            .setNeutralButton("Clear") { _, _ -> Settings.clearScores(this) }
+            .setNeutralButton("Clear all") { _, _ -> Settings.clearScores(this) }
             .show()
     }
 }
